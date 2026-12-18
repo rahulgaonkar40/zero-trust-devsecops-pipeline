@@ -11,28 +11,28 @@ RUN pip install --no-cache-dir --user -r requirements.txt
 # ---- Final stage ----
 FROM python:3.12-slim AS final
 
-# Create a non-root user to run the app (no shell, no home dir needed)
-RUN addgroup --system appgroup \
-    && adduser --system --ingroup appgroup --no-create-home appuser
+# Create a non-root user with a fixed numeric UID/GID (Kubernetes runAsNonRoot compatible)
+RUN groupadd --system --gid 10001 appgroup \
+    && useradd --system --no-log-init --uid 10001 --gid appgroup --no-create-home --shell /usr/sbin/nologin appuser
 
 WORKDIR /app
 
 # Bring in only the installed packages from the build stage
-COPY --from=builder /root/.local /home/appuser/.local
-COPY app.py .
+COPY --from=builder --chown=10001:10001 /root/.local /home/appuser/.local
+COPY --chown=10001:10001 app.py .
 
 ENV PATH=/home/appuser/.local/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FLASK_DEBUG=false
 
-# Drop root privileges
-USER appuser
+# Drop root privileges using numeric UID:GID (Hadolint DL3066 & K8s runAsNonRoot)
+USER 10001:10001
 
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/healthz')" || exit 1
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz')"]
 
 # Run under Gunicorn (production WSGI server), never Flask's dev server
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "app:app"]
