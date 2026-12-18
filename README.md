@@ -60,6 +60,10 @@ curl http://localhost:5000/healthz
 
 - Replace the static `GITHUB_TOKEN` auth in CI with **GitHub Actions OIDC**
   for any step that needs to push to AWS/ECR, eliminating long-lived
+
+  
+[![Zero-Trust DevSecOps Pipeline](https://github.com/rahulgaonkar40/zero-trust-devsecops-pipeline/actions/workflows/security-pipeline.yml/badge.svg)](https://github.com/rahulgaonkar40/zero-trust-devsecops-pipeline/actions/workflows/security-pipeline.yml)
+
   cloud credentials from the pipeline entirely.
 - Add a Kubernetes manifest with Pod Security Standards and a
   `securityContext` (non-root, read-only root filesystem, dropped
