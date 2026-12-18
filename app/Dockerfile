@@ -11,8 +11,13 @@ RUN pip install --no-cache-dir --user -r requirements.txt
 # ---- Final stage ----
 FROM python:3.12-slim AS final
 
-# Create a non-root user with a fixed numeric UID/GID (Kubernetes runAsNonRoot compatible)
-RUN groupadd --system --gid 10001 appgroup \
+# Patch OS-level CVEs in the base image and create a non-root user (numeric UID/GID for K8s runAsNonRoot)
+# hadolint ignore=DL3005
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 appgroup \
     && useradd --system --no-log-init --uid 10001 --gid appgroup --no-create-home --shell /usr/sbin/nologin appuser
 
 WORKDIR /app
